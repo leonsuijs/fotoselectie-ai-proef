@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotoselectie · AI-proef</title>
+<style>
+:root{
+  --bg:#1c1f22; --bg2:#24282c; --bg3:#2d3237; --line:#3a4046; --tx:#e6e8ea; --tx2:#a9b0b6; --tx3:#7c858c;
+  --acc:#2a9d8f; --acc2:#37b3a4; --warn:#d9a441; --bad:#d0605e; --ok:#5fb37c;
+  --r:8px; font-size:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--bg3);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover:not(:disabled){background:var(--acc2)}
+input[type=text],input[type=number],select{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+input[type=range]{accent-color:var(--acc)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg2);flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0;font-weight:600;letter-spacing:.2px}
+header h1 small{color:var(--tx3);font-weight:400;margin-left:6px}
+.grow{flex:1}
+.muted{color:var(--tx2)} .dim{color:var(--tx3)}
+#status{color:var(--tx2);font-size:13px;min-width:200px}
+#bar{height:3px;background:var(--bg3)} #bar>div{height:100%;width:0;background:var(--acc);transition:width .2s}
+nav{display:flex;gap:2px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+nav button{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:10px 14px;color:var(--tx2)}
+nav button.on{color:var(--tx);border-bottom-color:var(--acc)}
+main{padding:16px;max-width:1600px;margin:0 auto}
+.pane{display:none}.pane.on{display:block}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;color:var(--tx2)}
+.chip:hover{border-color:var(--acc);color:var(--tx)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ph{position:relative;background:var(--bg2);border-radius:var(--r);overflow:hidden;aspect-ratio:1;cursor:pointer;border:2px solid transparent}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .lab{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:11px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:#fff;display:flex;gap:4px;flex-wrap:wrap}
+.ph .lab span{background:rgba(0,0,0,.45);border-radius:4px;padding:0 4px}
+.ph .tl{position:absolute;left:5px;top:5px;font-size:11px;background:rgba(0,0,0,.6);border-radius:4px;padding:1px 5px;color:#fff}
+.ph .tr{position:absolute;right:5px;top:5px;font-size:13px;background:var(--acc);border-radius:4px;padding:0 6px;color:#fff}
+.ph.star{border-color:var(--acc)}
+.ph.off{opacity:.38}
+.ph.off:hover{opacity:.9}
+.ph .sim{position:absolute;left:0;top:0;height:3px;background:var(--acc)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:14px}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.persons{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.pc{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:6px}
+.pc.on{border-color:var(--acc)}
+.pc .faces{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;cursor:pointer}
+.pc .faces img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;display:block}
+.pc input{width:100%}
+.pc .meta{font-size:12px;color:var(--tx2);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.facegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.face{position:relative}
+.face img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;cursor:pointer}
+.face button{position:absolute;right:2px;top:2px;padding:0 6px;font-size:11px;background:rgba(0,0,0,.65)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+th{color:var(--tx2);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.empty{color:var(--tx3);padding:40px 0;text-align:center}
+.hint{font-size:12px;color:var(--tx3)}
+#viewer{position:fixed;inset:0;background:rgba(10,12,14,.94);display:none;z-index:20;padding:20px;gap:20px}
+#viewer.on{display:flex}
+#vImgWrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0}
+#vInner{position:relative;max-width:100%;max-height:100%}
+#vImg{max-width:100%;max-height:calc(100vh - 40px);display:block}
+.fbox{position:absolute;border:2px solid var(--acc2);border-radius:4px}
+.fbox span{position:absolute;left:-2px;top:100%;background:var(--acc);color:#fff;font-size:11px;padding:0 5px;border-radius:0 0 4px 4px;white-space:nowrap}
+.fbox.closed{border-color:var(--warn)}
+#vSide{width:300px;overflow:auto;font-size:13px;padding-top:40px}
+#vSide h3{margin:0 0 8px}
+#vSide .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+#vSide .kv div:nth-child(odd){color:var(--tx3)}
+#vClose{position:absolute;right:16px;top:12px;z-index:2}
+.pill{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;margin:1px 2px 1px 0}
+.pill.g{background:#1f4d46;color:#bfe9e2}.pill.w{background:#5a4620;color:#f2dcab}.pill.b{background:#5a2b2a;color:#f3c4c3}.pill.n{background:var(--bg3);color:var(--tx2)}
+#log{font:12px ui-monospace,Consolas,monospace;white-space:pre-wrap;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:10px;max-height:260px;overflow:auto;color:var(--tx2)}
+.set{display:grid;grid-template-columns:auto 160px 50px;gap:6px 10px;align-items:center;font-size:13px}
+.set output{color:var(--tx2);font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;color:var(--tx2)}
+#intro{max-width:760px;margin:30px auto;line-height:1.55}
+#intro li{margin-bottom:4px}
+@media (max-width:700px){
+  :root{font-size:15px}
+  header{padding:8px 10px;gap:8px}
+  header h1{width:100%;margin:0}
+  #status{min-width:0;width:100%;order:9}
+  header .grow{display:none}
+  header button,header select,header input{min-height:40px}
+  nav{padding:0 4px;overflow-x:auto}
+  nav button{padding:10px 9px;white-space:nowrap}
+  main{padding:10px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:5px}
+  .ph .lab{font-size:10px}
+  .persons{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+  .set{grid-template-columns:auto 1fr 46px;width:100%}
+  .card{padding:10px}
+  #viewer{flex-direction:column;padding:10px;gap:10px;overflow:auto;background:#0c0e10}
+  #vImgWrap{flex:none}
+  #vImg{max-height:60vh}
+  #vSide{width:100%;padding-top:0}
+  #vClose{position:fixed;right:10px;top:10px}
+  #q{min-width:0!important;width:100%}
+  input[type=text],select{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fotoselectie · AI-proef <small id="ver"></small></h1>
+  <button class="pri" id="btnOpen">Fotomap kiezen</button>
+  <button id="btnPick">Foto's kiezen</button>
+  <button id="btnReopen" style="display:none">Vorige map</button>
+  <button id="btnRun" disabled>Verwerken</button>
+  <label class="muted">max <input type="number" id="limit" value="500" min="10" step="50" style="width:80px"> foto's</label>
+  <label class="muted">rekenen op <select id="engine"><option value="auto">automatisch</option><option value="webgpu">WebGPU (videokaart)</option><option value="wasm">CPU</option></select></label>
+  <span class="grow"></span>
+  <span id="status">Kies een map met foto's.</span>
+</header>
+<div id="bar"><div></div></div>
+<nav>
+  <button data-p="zoek" class="on">🔍 Zoeken</button>
+  <button data-p="pers">👤 Personen</button>
+  <button data-p="voor">★ Voorstel</button>
+  <button data-p="meet">⏱ Meting</button>
+</nav>
+<main>
+  <section class="pane on" id="p-zoek">
+    <div id="intro">
+      <h2>Wat deze proef doet</h2>
+      <p>Alles draait in deze browser. De modellen worden één keer gedownload en daarna uit de browsercache gebruikt; je foto's verlaten je computer niet.</p>
+      <ol>
+        <li><b>Fotomap kiezen</b> (pc) of <b>Foto's kiezen</b> (ook op de telefoon, uit de galerij) – bijvoorbeeld één jaar of een paar gebeurtenismappen. Mappen als <code>JJJJMMDD_naam</code> worden gebeurtenissen; anders wordt op tijd gegroepeerd. Submappen <code>selectie</code>, <code>_mini</code> en mappen die met <code>_</code> of <code>.</code> beginnen worden overgeslagen.</li>
+        <li><b>Verwerken</b> – per foto: beeldvector (CLIP), gezichten (plaats, herkenningsvector, ogen, lach), scherpte en belichting. Resultaten blijven bewaard; opnieuw openen gaat snel.</li>
+        <li><b>Zoeken</b> op inhoud in het Nederlands, <b>Personen</b> benoemen en <b>Voorstel</b> voor ★ per gebeurtenis bekijken.</li>
+        <li>Onder <b>Meting</b> zie je hoe snel het op deze pc gaat.</li>
+      </ol>
+      <p class="hint">Eerste keer: ±90–180 MB beeldmodel, ±135 MB tekstmodel en ±12 MB gezichtsmodellen. HEIC-foto's en video's worden in deze proef overgeslagen.</p>
+    </div>
+    <div id="zoekUi" style="display:none">
+      <div class="row">
+        <input type="text" id="q" placeholder="Zoek op inhoud, bijv. verjaardagstaart, strand, sneeuw…" style="flex:1;min-width:260px">
+        <select id="qPerson"><option value="">iedereen</option></select>
+        <select id="qEvent"><option value="">alle gebeurtenissen</option></select>
+        <button class="pri" id="btnQ">Zoeken</button>
+      </div>
+      <div class="row chips" id="qChips"></div>
+      <div class="row hint" id="qInfo"></div>
+      <div class="grid" id="qRes"></div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-pers">
+    <div class="row">
+      <span class="muted" id="persInfo"></span>
+      <span class="grow"></span>
+      <label class="muted">strengheid <input type="range" id="faceT" min="0.35" max="0.65" step="0.01" value="0.5"> <output id="faceTo">0.50</output></label>
+      <button id="btnRecluster">Opnieuw groeperen</button>
+    </div>
+    <p class="hint">Geef een groep een naam. Twee groepen met dezelfde naam worden samengevoegd. Klik op de gezichtjes om de groep te openen; daar haal je verkeerde gezichten eruit.</p>
+    <div class="persons" id="persList"></div>
+    <div id="persDetail"></div>
+  </section>
+
+  <section class="pane" id="p-voor">
+    <div class="card">
+      <div class="row" style="margin:0">
+        <div class="set">
+          <span>Voorstel per gebeurtenis</span><input type="range" id="sPct" min="5" max="40" step="1" value="15"><output id="oPct"></output>
+          <span>Bijna-dubbel vanaf</span><input type="range" id="sDup" min="0.85" max="0.98" step="0.005" value="0.93"><output id="oDup"></output>
+          <span>Variatie (minder dezelfde)</span><input type="range" id="sDiv" min="0" max="1" step="0.05" value="0.5"><output id="oDiv"></output>
+          <span>Iedereen in beeld</span><input type="range" id="sPer" min="0" max="0.3" step="0.02" value="0.1"><output id="oPer"></output>
+        </div>
+        <span class="grow"></span>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <label class="muted"><input type="checkbox" id="showAll"> ook niet-gekozen foto's tonen</label>
+          <button id="btnExport">Resultaat exporteren (JSON)</button>
+        </div>
+      </div>
+    </div>
+    <div class="row muted" id="voorInfo"></div>
+    <div id="voorList"></div>
+  </section>
+
+  <section class="pane" id="p-meet">
+    <div class="card"><h3>Deze pc</h3><table id="meetTab"></table></div>
+    <div class="card"><h3>Zelftest tekstmodel</h3><p class="hint">Controleert of Nederlandse en Engelse zinnen met dezelfde betekenis dicht bij elkaar liggen (nodig voor zoeken in het Nederlands).</p><button id="btnSelf">Zelftest</button><div id="selfOut" style="margin-top:8px"></div></div>
+    <div class="card"><h3>Logboek</h3><div id="log"></div></div>
+  </section>
+</main>
+
+<div id="viewer">
+  <button id="vClose">✕ sluiten</button>
+  <div id="vImgWrap"><div id="vInner"><img id="vImg" alt=""></div></div>
+  <div id="vSide"></div>
+</div>
+<input type="file" id="dirInput" webkitdirectory multiple style="display:none">
+<input type="file" id="pickInput" accept="image/*" multiple style="display:none">
+
+<script type="module">
+const VERSION = '1.1';
+const FV = 1; // versie van de kenmerken in de cache
+const LIB = Object.assign({
+  tf: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2',
+  face: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.esm.js',
+  faceModels: 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/',
+  exif: 'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.esm.mjs',
+  visionModel: 'Xenova/clip-vit-base-patch32',
+  textModel: 'aurantium/clip-ViT-B-32-multilingual-v1',
+  dense: 'https://huggingface.co/sentence-transformers/clip-ViT-B-32-multilingual-v1/resolve/main/2_Dense/model.safetensors',
+}, window.POC_LIBS || {});
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#ver').textContent = 'v' + VERSION;
+
+/* ---------- toestand ---------- */
+const S = {
+  rootName: '', photos: [], byKey: new Map(), feats: new Map(), events: [],
+  faces: [], clusters: [], names: {}, excl: {}, curPerson: null,
+  M: null, running: false, stop: false,
+  perf: { load: {}, n: 0, decode: 0, clip: 0, face: 0, other: 0, total: 0, backend: {} },
+  promptE: null, rank: null, voor: null,
+};
+window.__S = S;
+
+function log(...a){ const t = new Date().toLocaleTimeString('nl-NL'); const el = $('#log'); el.textContent += `[${t}] ${a.join(' ')}\n`; el.scrollTop = 1e9; console.log('[poc]', ...a); }
+function status(t, frac){ $('#status').textContent = t; if (frac != null) $('#bar>div').style.width = (frac * 100).toFixed(1) + '%'; }
+
+/* ---------- opslag (IndexedDB) ---------- */
+let dbP = null;
+function db(){
+  if (!dbP) dbP = new Promise((res, rej) => {
+    const r = indexedDB.open('fotoselectie-ai-poc', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('feat'); r.result.createObjectStore('meta'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return dbP;
+}
+async function idb(store, mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => { const tx = d.transaction(store, mode); const st = tx.objectStore(store); const r = fn(st); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); });
+}
+const getF = k => idb('feat', 'readonly', s => s.get(k));
+const putF = (k, v) => idb('feat', 'readwrite', s => s.put(v, k));
+const getM = k => idb('meta', 'readonly', s => s.get(k));
+const putM = (k, v) => idb('meta', 'readwrite', s => s.put(v, k));
+
+/* ---------- map inlezen ---------- */
+const IMG = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
+const SKIPPED = /\.(heic|heif|mp4|mov|m4v|3gp|webm|mkv|avi)$/i;
+function skipDir(n){ return n.startsWith('_') || n.startsWith('.') || /^selectie$/i.test(n); }
+
+async function walk(dir, path, out, cnt){
+  for await (const [name, h] of dir.entries()){
+    if (h.kind === 'directory'){ if (!skipDir(name)) await walk(h, path + name + '/', out, cnt); }
+    else if (IMG.test(name)) out.push({ path: path + name, name, h });
+    else if (SKIPPED.test(name)) cnt.skip++;
+  }
+}
+async function openDir(dir){
+  status('Map inlezen…', 0);
+  const out = [], cnt = { skip: 0 };
+  await walk(dir, '', out, cnt);
+  await setPhotos(dir.name, out.map(o => ({ path: o.path, name: o.name, get: () => o.h.getFile() })), cnt.skip);
+}
+async function setPhotos(rootName, list, skip){
+  S.rootName = rootName;
+  list.sort((a, b) => a.path.localeCompare(b.path));
+  S.photos = list.map(o => ({ ...o, key: null, date: null, ev: null }));
+  S.byKey.clear(); S.feats.clear();
+  const meta = await getM('names:' + rootName) || {};
+  S.names = meta.names || {}; S.excl = meta.excl || {};
+  log(`Map ${rootName}: ${list.length} foto's${skip ? `, ${skip} HEIC/video overgeslagen` : ''}`);
+  // snelle ronde: welke foto's zitten al in de cache?
+  status('Cache nakijken…', 0);
+  let hit = 0;
+  for (let i = 0; i < S.photos.length; i++){
+    const p = S.photos[i];
+    const f = await p.get();
+    p.size = f.size; p.lm = f.lastModified;
+    p.key = p.picked ? `${p.name}|${f.size}|${FV}` : `${p.path}|${f.size}|${f.lastModified}|${FV}`;
+    S.byKey.set(p.key, p);
+    const ft = await getF(p.key);
+    if (ft){ S.feats.set(p.key, ft); p.date = ft.date; hit++; }
+    if (i % 50 === 0) status(`Cache nakijken… ${i}/${S.photos.length}`, i / S.photos.length);
+  }
+  status(`${S.photos.length} foto's, ${hit} al verwerkt.`, hit / Math.max(1, S.photos.length));
+  $('#btnRun').disabled = false;
+  $('#intro').style.display = hit ? 'none' : '';
+  if (hit) await refreshAll();
+}
+
+$('#btnOpen').onclick = async () => {
+  if (!window.showDirectoryPicker){ $('#dirInput').click(); return; }
+  try {
+    const d = await window.showDirectoryPicker({ id: 'fotoselectie-ai', mode: 'read' });
+    putM('root', d).catch(() => {});
+    await openDir(d);
+  } catch (e){ if (e.name !== 'AbortError'){ log('Map openen mislukt:', e.message); status('Map openen mislukt: ' + e.message); } }
+};
+$('#dirInput').onchange = async e => {
+  const fs = [...e.target.files];
+  const root = fs[0] ? fs[0].webkitRelativePath.split('/')[0] : 'map';
+  const list = [], skip = { n: 0 };
+  for (const f of fs){
+    const parts = f.webkitRelativePath.split('/').slice(1);
+    if (parts.slice(0, -1).some(skipDir)) continue;
+    if (IMG.test(f.name)) list.push({ path: parts.join('/'), name: f.name, get: async () => f });
+    else if (SKIPPED.test(f.name)) skip.n++;
+  }
+  await setPhotos(root, list, skip.n);
+};
+$('#btnPick').onclick = () => $('#pickInput').click();
+$('#pickInput').onchange = async e => {
+  const fs = [...e.target.files].filter(f => IMG.test(f.name) || /^image\/(jpeg|png|webp)$/.test(f.type));
+  if (!fs.length) return;
+  // telefoon: geen mappen, en de wijzigingsdatum is soms het moment van kiezen → sleutel op naam + grootte
+  await setPhotos('galerij', fs.map(f => ({ path: f.name, name: f.name, get: async () => f, picked: true })), e.target.files.length - fs.length);
+  e.target.value = '';
+};
+const MOBIEL = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
+if (MOBIEL){ $('#limit').value = 100; status('Kies foto\'s uit je galerij.'); if (!window.showDirectoryPicker){ $('#btnOpen').style.display = 'none'; $('#btnPick').classList.add('pri'); } }
+(async () => {
+  try { const d = await getM('root'); if (d && d.requestPermission){ const b = $('#btnReopen'); b.style.display = ''; b.textContent = 'Vorige map: ' + d.name;
+    b.onclick = async () => { if (await d.requestPermission({ mode: 'read' }) === 'granted') await openDir(d); }; } } catch {}
+})();
+
+/* ---------- modellen laden ---------- */
+async function timed(label, fn){ const t = performance.now(); const r = await fn(); S.perf.load[label] = performance.now() - t; return r; }
+
+async function loadModels(){
+  if (S.M) return S.M;
+  const M = {};
+  status('Bibliotheken laden…');
+  const [T, faceapi, exifr] = await Promise.all([import(LIB.tf), import(LIB.face), import(LIB.exif)]);
+  M.T = T; M.faceapi = faceapi; M.exifr = exifr.default || exifr;
+  T.env.allowLocalModels = false;
+
+  const want = $('#engine').value;
+  const hasGpu = !!navigator.gpu && !!(await navigator.gpu.requestAdapter().catch(() => null));
+  let device = want === 'wasm' ? 'wasm' : (want === 'webgpu' || hasGpu) ? 'webgpu' : 'wasm';
+  if (device === 'webgpu' && !hasGpu){ log('WebGPU niet beschikbaar, CPU wordt gebruikt'); device = 'wasm'; }
+
+  const prog = what => p => { if (p.status === 'progress' && p.total) status(`${what} downloaden… ${Math.round(p.loaded / 1e6)} / ${Math.round(p.total / 1e6)} MB`, p.loaded / p.total); };
+
+  // beeldmodel (CLIP ViT-B/32)
+  M.proc = await timed('CLIP processor', () => T.AutoProcessor.from_pretrained(LIB.visionModel));
+  const tryVision = async (dev, dtype) => T.CLIPVisionModelWithProjection.from_pretrained(LIB.visionModel, { device: dev, dtype, progress_callback: prog('Beeldmodel') });
+  M.vision = await timed('CLIP beeldmodel', async () => {
+    if (device === 'webgpu'){
+      try { const m = await tryVision('webgpu', 'fp16'); S.perf.backend.clip = 'WebGPU fp16'; return m; }
+      catch (e){ log('fp16 op WebGPU lukt niet (' + e.message + '), probeer fp32'); }
+      try { const m = await tryVision('webgpu', 'fp32'); S.perf.backend.clip = 'WebGPU fp32'; return m; }
+      catch (e){ log('WebGPU lukt niet (' + e.message + '), CPU wordt gebruikt'); }
+    }
+    const m = await tryVision('wasm', 'q8'); S.perf.backend.clip = 'CPU (WASM) q8'; return m;
+  });
+  log('Beeldmodel:', S.perf.backend.clip);
+
+  // tekstmodel (meertalig, CPU volstaat: één zoekvraag tegelijk)
+  M.tok = await timed('Tekst tokenizer', () => T.AutoTokenizer.from_pretrained(LIB.textModel));
+  M.text = await timed('Tekstmodel', () => T.AutoModel.from_pretrained(LIB.textModel, { device: 'wasm', dtype: 'q8', progress_callback: prog('Tekstmodel') }));
+  M.dense = await timed('Tekst projectie', loadDense);
+  S.perf.backend.text = 'CPU (WASM) q8';
+
+  // gezichten (face-api, TensorFlow.js)
+  status('Gezichtsmodellen laden…');
+  await timed('Gezichtsmodellen', async () => {
+    const tf = faceapi.tf;
+    for (const b of ['webgl', 'wasm', 'cpu']){ try { if (await tf.setBackend(b)){ await tf.ready(); break; } } catch {} }
+    S.perf.backend.face = tf.getBackend();
+    await Promise.all([
+      faceapi.nets.ssdMobilenetv1.loadFromUri(LIB.faceModels),
+      faceapi.nets.faceLandmark68Net.loadFromUri(LIB.faceModels),
+      faceapi.nets.faceRecognitionNet.loadFromUri(LIB.faceModels),
+      faceapi.nets.faceExpressionNet.loadFromUri(LIB.faceModels),
+    ]);
+  });
+  log('Gezichten:', S.perf.backend.face);
+  S.M = M;
+  renderMeet();
+  return M;
+}
+
+// projectielaag 768 → 512 van sentence-transformers (safetensors, eenmalig ±1,6 MB)
+async function loadDense(){
+  let buf;
+  try {
+    const c = await caches.open('fotoselectie-ai-poc');
+    let r = await c.match(LIB.dense);
+    if (!r){ r = await fetch(LIB.dense); if (!r.ok) throw new Error('HTTP ' + r.status); await c.put(LIB.dense, r.clone()); }
+    buf = await r.arrayBuffer();
+  } catch (e){ log('Projectielaag niet geladen:', e.message); return null; }
+  const n = Number(new DataView(buf).getBigUint64(0, true));
+  const hdr = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
+  const T = {};
+  for (const [k, v] of Object.entries(hdr)){
+    if (k === '__metadata__') continue;
+    const [a, b] = v.data_offsets;
+    if (v.dtype !== 'F32') throw new Error('onverwacht type ' + v.dtype);
+    T[k] = { shape: v.shape, data: new Float32Array(buf.slice(8 + n + a, 8 + n + b)) };
+  }
+  const W = T['linear.weight'] || Object.values(T).find(t => t.shape.length === 2);
+  const B = T['linear.bias'] || null;
+  log(`Projectielaag ${W.shape.join('×')}${B ? ' + bias' : ''}`);
+  return { W: W.data, out: W.shape[0], inp: W.shape[1], B: B && B.data };
+}
+
+/* ---------- vectoren ---------- */
+function norm(v){ let s = 0; for (const x of v) s += x * x; s = Math.sqrt(s) || 1; const o = new Float32Array(v.length); for (let i = 0; i < v.length; i++) o[i] = v[i] / s; return o; }
+function dot(a, b){ let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; }
+function dist(a, b){ let s = 0; for (let i = 0; i < a.length; i++){ const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); }
+
+async function embedText(texts){
+  const M = await loadModels();
+  const tok = M.tok(texts, { padding: true, truncation: true });
+  const out = await M.text(tok);
+  let t = out.sentence_embedding || out.last_hidden_state || Object.values(out)[0];
+  if (t.type !== 'float32') t = t.to('float32');
+  if (t.dims.length === 3) t = M.T.mean_pooling(t, tok.attention_mask);
+  const rows = t.tolist();
+  return rows.map(r => {
+    let v = Float32Array.from(r);
+    if (v.length === 768 && M.dense){
+      const { W, out: o, inp, B } = M.dense, y = new Float32Array(o);
+      for (let i = 0; i < o; i++){ let s = B ? B[i] : 0; const off = i * inp; for (let j = 0; j < inp; j++) s += W[off + j] * v[j]; y[i] = s; }
+      v = y;
+    }
+    return norm(v);
+  });
+}
+
+/* ---------- beeldbewerking ---------- */
+function toCanvas(src, maxSide){
+  const w = src.width, h = src.height, k = Math.min(1, maxSide / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+const blobOf = (c, q = 0.82) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+
+// scherpte = variantie van de Laplaciaan op grijswaarden; belichting = gemiddelde + aandeel uitgebeten/dichtgelopen
+function quality(c){
+  const { width: w, height: h } = c, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h); let sum = 0, lo = 0, hi = 0;
+  for (let i = 0, j = 0; i < d.length; i += 4, j++){ const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; g[j] = y; sum += y; if (y < 8) lo++; else if (y > 247) hi++; }
+  let s = 0, s2 = 0, n = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){
+    const i = y * w + x, L = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i];
+    s += L; s2 += L * L; n++;
+  }
+  const N = w * h;
+  return { sharp: n ? s2 / n - (s / n) ** 2 : 0, bright: sum / N, clipLo: lo / N, clipHi: hi / N };
+}
+
+function ear(pts){ // eye aspect ratio uit 6 punten
+  const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  return (d(pts[1], pts[5]) + d(pts[2], pts[4])) / (2 * d(pts[0], pts[3]) || 1);
+}
+
+/* ---------- verwerken ---------- */
+async function analyse(p){
+  const M = S.M, T = M.T, faceapi = M.faceapi;
+  const t0 = performance.now();
+  const file = await p.get();
+  let date = null;
+  let W = 0, H = 0;
+  try {
+    const ex = await M.exifr.parse(file, { pick: ['DateTimeOriginal', 'CreateDate', 'ExifImageWidth', 'ExifImageHeight', 'ImageWidth', 'ImageHeight'] });
+    const dt = ex && (ex.DateTimeOriginal || ex.CreateDate); if (dt instanceof Date && !isNaN(dt)) date = dt.getTime();
+    if (ex){ W = ex.ExifImageWidth || ex.ImageWidth || 0; H = ex.ExifImageHeight || ex.ImageHeight || 0; }
+  } catch {}
+  if (!date) date = file.lastModified;
+  let bmp;
+  try { bmp = await createImageBitmap(file, { resizeWidth: 1280, resizeQuality: 'high' }); }
+  catch { bmp = await createImageBitmap(file); }
+  if (!W){ W = bmp.width; H = bmp.height; }
+  const big = toCanvas(bmp, 1024), clipC = toCanvas(bmp, 336), qC = toCanvas(bmp, 512), thC = toCanvas(bmp, 360);
+  bmp.close();
+  const thumb = await blobOf(thC, 0.8);
+  const t1 = performance.now();
+
+  const raw = T.RawImage.fromCanvas(clipC);
+  const inp = await M.proc(raw);
+  let { image_embeds } = await M.vision(inp);
+  if (image_embeds.type !== 'float32') image_embeds = image_embeds.to('float32');
+  const clip = norm(image_embeds.data);
+  const t2 = performance.now();
+
+  const det = await faceapi.detectAllFaces(big, new faceapi.SsdMobilenetv1Options({ minConfidence: 0.5, maxResults: 30 }))
+    .withFaceLandmarks().withFaceExpressions().withFaceDescriptors();
+  const faces = [];
+  for (const f of det){
+    const b = f.detection.box, lm = f.landmarks;
+    const e = (ear(lm.getLeftEye()) + ear(lm.getRightEye())) / 2;
+    const m = b.width * 0.25, cx = Math.max(0, b.x - m), cy = Math.max(0, b.y - m);
+    const cw = Math.min(big.width - cx, b.width + 2 * m), ch = Math.min(big.height - cy, b.height + 2 * m);
+    const cc = document.createElement('canvas'); cc.width = cc.height = 112;
+    cc.getContext('2d').drawImage(big, cx, cy, cw, ch, 0, 0, 112, 112);
+    faces.push({
+      b: [b.x / big.width, b.y / big.height, b.width / big.width, b.height / big.height],
+      px: b.width, score: f.detection.score, d: Float32Array.from(f.descriptor), ear: e,
+      happy: f.expressions.happy || 0, crop: await blobOf(cc, 0.85),
+    });
+  }
+  const t3 = performance.now();
+  const q = quality(qC);
+  const t4 = performance.now();
+  const P = S.perf; P.n++; P.decode += t1 - t0; P.clip += t2 - t1; P.face += t3 - t2; P.other += t4 - t3; P.total += t4 - t0;
+  return { v: FV, date, W, H, clip, faces, ...q, thumb };
+}
+
+$('#btnRun').onclick = async () => {
+  if (S.running){ S.stop = true; $('#btnRun').textContent = 'Stoppen…'; return; }
+  try { await loadModels(); } catch (e){ log('Modellen laden mislukt:', e.stack || e.message); status('Modellen laden mislukt: ' + e.message); return; }
+  const limit = +$('#limit').value || 500;
+  const todo = S.photos.filter(p => !S.feats.has(p.key)).slice(0, Math.max(0, limit - S.feats.size));
+  if (!todo.length){ status(`Alles verwerkt (${S.feats.size} foto's). Verhoog 'max' om meer te verwerken.`, 1); await refreshAll(); return; }
+  S.running = true; S.stop = false; $('#btnRun').textContent = 'Stop'; $('#btnOpen').disabled = true;
+  $('#intro').style.display = 'none';
+  const t0 = performance.now();
+  let done = 0, fails = 0;
+  for (const p of todo){
+    if (S.stop) break;
+    try {
+      const f = await analyse(p);
+      S.feats.set(p.key, f); p.date = f.date;
+      putF(p.key, f).catch(e => log('Opslaan mislukt:', e.message));
+    } catch (e){ fails++; log('Mislukt:', p.path, '-', e.message); }
+    done++;
+    const per = (performance.now() - t0) / done, left = (todo.length - done) * per / 1000;
+    status(`Verwerken ${done}/${todo.length} · ${(per / 1000).toFixed(2)} s per foto · nog ±${left < 90 ? Math.round(left) + ' s' : Math.round(left / 60) + ' min'}`, done / todo.length);
+    if (done % 40 === 0){ renderMeet(); await refreshAll(true); }
+    await sleep(0);
+  }
+  S.running = false; $('#btnRun').textContent = 'Verwerken'; $('#btnOpen').disabled = false;
+  log(`Klaar: ${done} foto's in ${((performance.now() - t0) / 1000).toFixed(0)} s${fails ? `, ${fails} mislukt` : ''}`);
+  status(`${S.feats.size} van ${S.photos.length} foto's verwerkt.`, 1);
+  renderMeet(); await refreshAll();
+};
+
+/* ---------- gebeurtenissen ---------- */
+const MAAND = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const fmtD = t => { const d = new Date(t); return `${d.getDate()} ${MAAND[d.getMonth()]} ${d.getFullYear()}`; };
+function buildEvents(){
+  const ps = S.photos.filter(p => S.feats.has(p.key)).sort((a, b) => a.date - b.date);
+  const evs = [], byFolder = new Map();
+  const GAP = 4 * 3600e3;
+  let cur = null, last = -Infinity;
+  for (const p of ps){
+    const dir = p.path.split('/').slice(0, -1);
+    const fold = [...dir].reverse().find(n => /^\d{6,8}[ _-]/.test(n));
+    if (fold){
+      const k = dir.slice(0, dir.lastIndexOf(fold) + 1).join('/');
+      if (!byFolder.has(k)){ const e = { id: 'f:' + k, name: fold.replace(/^\d{6,8}[ _-]+/, '') || fold, photos: [] }; byFolder.set(k, e); evs.push(e); }
+      byFolder.get(k).photos.push(p); p.ev = byFolder.get(k); continue;
+    }
+    if (!cur || p.date - last > GAP){ cur = { id: 't:' + p.date, name: null, photos: [] }; evs.push(cur); }
+    cur.photos.push(p); p.ev = cur; last = p.date;
+  }
+  for (const e of evs){ e.start = Math.min(...e.photos.map(p => p.date)); if (!e.name) e.name = fmtD(e.start); }
+  evs.sort((a, b) => a.start - b.start);
+  S.events = evs;
+}
+
+/* ---------- personen ---------- */
+const MINPX = 40; // kleinere gezichten (op 1024 px) tellen wel mee voor 'gezichten', niet voor herkennen
+function cluster(){
+  const T = +$('#faceT').value;
+  const faces = [];
+  for (const p of S.photos){ const f = S.feats.get(p.key); if (!f) continue;
+    f.faces.forEach((x, i) => { if (x.px >= MINPX) faces.push({ id: p.key + '#' + i, p, f: x }); }); }
+  S.faces = faces;
+  // 1) benoemde gezichten vormen vaste groepen
+  const named = new Map(), cl = [];
+  for (const x of faces){ const n = S.names[x.id]; if (n && !S.excl[x.id]){ if (!named.has(n)){ const c = { name: n, items: [] }; named.set(n, c); cl.push(c); } named.get(n).items.push(x); } }
+  const cent = c => { const v = new Float32Array(128); for (const x of c.items) for (let i = 0; i < 128; i++) v[i] += x.f.d[i]; for (let i = 0; i < 128; i++) v[i] /= c.items.length; c.c = v; };
+  cl.forEach(cent);
+  // 2) overige gezichten: bij dichtstbijzijnde groep onder de drempel, anders nieuwe groep (twee rondes)
+  const rest = faces.filter(x => !S.names[x.id] || S.excl[x.id]);
+  for (let pass = 0; pass < 2; pass++){
+    for (const c of cl) if (!c.name) c.items = [];
+    for (const x of rest){
+      if (S.excl[x.id] === true){ continue; }
+      let best = null, bd = 9;
+      for (const c of cl){ if (!c.c) continue; if (S.excl[x.id] && S.excl[x.id] === c.name) continue; const d = dist(x.f.d, c.c); if (d < bd){ bd = d; best = c; } }
+      if (best && bd < T) best.items.push(x);
+      else { const c = { name: null, items: [x] }; cent(c); cl.push(c); }
+    }
+    for (const c of cl) if (c.items.length) cent(c);
+    for (let i = cl.length - 1; i >= 0; i--) if (!cl[i].items.length) cl.splice(i, 1);
+  }
+  // 3) naamloze groepen die erg dicht bij elkaar liggen samenvoegen
+  for (let i = 0; i < cl.length; i++) for (let j = cl.length - 1; j > i; j--){
+    if (cl[j].name || dist(cl[i].c, cl[j].c) > T * 0.85) continue;
+    cl[i].items.push(...cl[j].items); cent(cl[i]); cl.splice(j, 1);
+  }
+  for (const x of faces.filter(x => S.excl[x.id] === true)) cl.push({ name: null, items: [x], c: x.f.d });
+  cl.sort((a, b) => (!!b.name - !!a.name) || b.items.length - a.items.length);
+  cl.forEach((c, i) => { c.idx = i; c.label = c.name || `Persoon ${i + 1}`; c.photos = new Set(c.items.map(x => x.p.key)); for (const x of c.items) x.cl = c; });
+  S.clusters = cl;
+}
+const personsOf = key => S.clusters.filter(c => c.items.length > 1 && c.photos.has(key));
+async function saveNames(){ await putM('names:' + S.rootName, { names: S.names, excl: S.excl }); }
+
+/* ---------- miniaturen ---------- */
+const urls = new Map();
+function thumbUrl(key){ if (!urls.has(key)){ const f = S.feats.get(key); urls.set(key, f && f.thumb ? URL.createObjectURL(f.thumb) : ''); } return urls.get(key); }
+const furls = new Map();
+function faceUrl(x){ if (!furls.has(x.id)) furls.set(x.id, URL.createObjectURL(x.f.crop)); return furls.get(x.id); }
+function tile(p, o = {}){
+  const d = document.createElement('div');
+  d.className = 'ph' + (o.star ? ' star' : '') + (o.off ? ' off' : '');
+  d.innerHTML = `<img loading="lazy" src="${thumbUrl(p.key)}" alt="">${o.sim != null ? `<div class="sim" style="width:${Math.round(o.sim * 100)}%"></div>` : ''}${o.tl ? `<div class="tl">${o.tl}</div>` : ''}${o.star ? '<div class="tr">★</div>' : ''}<div class="lab">${(o.lab || []).map(t => `<span>${esc(t)}</span>`).join('')}</div>`;
+  d.title = p.path;
+  d.onclick = () => openViewer(p);
+  return d;
+}
+
+/* ---------- zoeken ---------- */
+const VOORBEELDEN = ['verjaardagstaart', 'strand', 'sneeuw', 'bos en wandelen', 'fiets', 'eten op tafel', 'zonsondergang', 'zwembad', 'kinderen spelen buiten', 'kerstboom', 'groepsfoto', 'hond'];
+$('#qChips').innerHTML = VOORBEELDEN.map(t => `<span class="chip">${t}</span>`).join('');
+$('#qChips').onclick = e => { if (e.target.classList.contains('chip')){ $('#q').value = e.target.textContent; doSearch(); } };
+$('#btnQ').onclick = () => doSearch();
+$('#q').onkeydown = e => { if (e.key === 'Enter') doSearch(); };
+$('#qPerson').onchange = $('#qEvent').onchange = () => doSearch();
+
+let lastQ = null;
+async function doSearch(vec, label){
+  const q = $('#q').value.trim();
+  let v = vec;
+  if (!v){
+    if (!q){ renderSearch(null); return; }
+    status('Zoekvraag omzetten…');
+    const t = performance.now();
+    try { [v] = await embedText([q]); } catch (e){ log('Zoeken mislukt:', e.stack || e.message); status('Zoeken mislukt: ' + e.message); return; }
+    S.perf.query = performance.now() - t;
+    label = `“${q}”`;
+  }
+  lastQ = { v, label };
+  renderSearch(lastQ);
+  status(`${S.feats.size} foto's doorzocht.`);
+}
+function renderSearch(Q){
+  const box = $('#qRes'); box.innerHTML = '';
+  if (!Q){ $('#qInfo').textContent = S.feats.size ? `${S.feats.size} foto's verwerkt. Typ een zoekvraag of kies een voorbeeld.` : ''; return; }
+  const per = $('#qPerson').value, evId = $('#qEvent').value;
+  let ps = S.photos.filter(p => S.feats.has(p.key));
+  if (per !== ''){ const c = S.clusters[+per]; ps = ps.filter(p => c && c.photos.has(p.key)); }
+  if (evId) ps = ps.filter(p => p.ev && p.ev.id === evId);
+  const r = ps.map(p => ({ p, s: dot(Q.v, S.feats.get(p.key).clip) })).sort((a, b) => b.s - a.s);
+  const top = r.slice(0, 60);
+  if (!top.length){ $('#qInfo').textContent = 'Geen foto’s binnen dit filter.'; return; }
+  const hi = top[0].s, lo = r[Math.min(r.length - 1, 200)].s;
+  $('#qInfo').textContent = `${Q.label}: beste ${top.length} van ${r.length} (overeenkomst ${top[0].s.toFixed(3)} … ${top[top.length - 1].s.toFixed(3)}). Klik op een foto en kies ‘Lijkt op deze’ om op beeld te zoeken.`;
+  for (const { p, s } of top) box.appendChild(tile(p, { sim: Math.max(0.03, (s - lo) / Math.max(1e-6, hi - lo)), tl: s.toFixed(3), lab: [p.ev ? p.ev.name : ''] }));
+}
+function fillFilters(){
+  const sp = $('#qPerson'), cur = sp.value;
+  sp.innerHTML = '<option value="">iedereen</option>' + S.clusters.filter(c => c.items.length > 1).map(c => `<option value="${c.idx}">${esc(c.label)} (${c.photos.size})</option>`).join('');
+  sp.value = cur && S.clusters[+cur] ? cur : '';
+  const se = $('#qEvent'), ce = se.value;
+  se.innerHTML = '<option value="">alle gebeurtenissen</option>' + S.events.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${e.photos.length})</option>`).join('');
+  se.value = S.events.some(e => e.id === ce) ? ce : '';
+}
+
+/* ---------- personen tonen ---------- */
+function renderPersons(){
+  const list = $('#persList'); list.innerHTML = '';
+  const big = S.clusters.filter(c => c.items.length > 1), single = S.clusters.filter(c => c.items.length === 1);
+  const nf = S.photos.reduce((n, p) => n + ((S.feats.get(p.key) || {}).faces || []).length, 0);
+  $('#persInfo').textContent = `${nf} gezichten gevonden, ${S.faces.length} groot genoeg om te herkennen → ${big.length} groepen en ${single.length} losse gezichten.`;
+  if (!S.faces.length){ list.innerHTML = '<div class="empty">Nog geen gezichten. Verwerk eerst foto’s.</div>'; $('#persDetail').innerHTML = ''; return; }
+  for (const c of big){
+    const d = document.createElement('div'); d.className = 'pc' + (S.curPerson === c.label ? ' on' : '');
+    const evs = new Set(c.items.map(x => x.p.ev && x.p.ev.id));
+    const sample = [...c.items].sort((a, b) => b.f.px - a.f.px).slice(0, 8);
+    d.innerHTML = `<div class="faces">${sample.map(x => `<img src="${faceUrl(x)}" alt="">`).join('')}</div>
+      <input type="text" value="${esc(c.name || '')}" placeholder="${esc(c.label)} – naam?">
+      <div class="meta"><span>${c.photos.size} foto's · ${evs.size} gebeurt.</span></div>`;
+    d.querySelector('.faces').onclick = () => { S.curPerson = c.label; renderPersons(); };
+    const inp = d.querySelector('input');
+    inp.onchange = async () => {
+      const n = inp.value.trim();
+      for (const x of c.items){ if (n) S.names[x.id] = n; else delete S.names[x.id]; if (S.excl[x.id] === true) delete S.excl[x.id]; }
+      await saveNames(); S.curPerson = n || null; cluster(); refreshViews();
+    };
+    list.appendChild(d);
+  }
+  if (single.length){
+    const d = document.createElement('div'); d.className = 'pc' + (S.curPerson === '__los' ? ' on' : '');
+    d.innerHTML = `<div class="faces">${single.slice(0, 8).map(c => `<img src="${faceUrl(c.items[0])}" alt="">`).join('')}</div><div class="meta"><span>Losse gezichten (${single.length})</span></div>`;
+    d.querySelector('.faces').onclick = () => { S.curPerson = '__los'; renderPersons(); };
+    list.appendChild(d);
+  }
+  renderPersonDetail();
+}
+function renderPersonDetail(){
+  const box = $('#persDetail'); box.innerHTML = '';
+  if (!S.curPerson) return;
+  const los = S.curPerson === '__los';
+  const items = los ? S.clusters.filter(c => c.items.length === 1).map(c => c.items[0]) : (S.clusters.find(c => c.label === S.curPerson) || { items: [] }).items;
+  if (!items.length) return;
+  const card = document.createElement('div'); card.className = 'card'; card.style.marginTop = '16px';
+  card.innerHTML = `<div class="row"><h3 style="margin:0">${los ? 'Losse gezichten' : esc(S.curPerson)}</h3><span class="muted">${items.length} gezichten</span><span class="grow"></span>
+    ${los ? '<span class="hint">Typ een naam onder een gezicht om het aan een persoon toe te voegen.</span>' : '<span class="hint">✕ = dit is niet deze persoon. Klik op een gezicht om de foto te zien.</span>'}</div><div class="facegrid"></div>`;
+  const g = card.querySelector('.facegrid');
+  const names = [...new Set(S.clusters.filter(c => c.name).map(c => c.name))];
+  for (const x of items){
+    const f = document.createElement('div'); f.className = 'face';
+    f.innerHTML = `<img src="${faceUrl(x)}" alt="" title="${esc(x.p.path)}">` + (los ? `<input type="text" list="dlNames" placeholder="naam" style="width:100%;margin-top:3px;padding:2px 4px;font-size:12px">` : '<button title="Niet deze persoon">✕</button>');
+    f.querySelector('img').onclick = () => openViewer(x.p);
+    if (los) f.querySelector('input').onchange = async e => { const n = e.target.value.trim(); if (!n) return; S.names[x.id] = n; delete S.excl[x.id]; await saveNames(); cluster(); refreshViews(); };
+    else f.querySelector('button').onclick = async () => { const n = S.names[x.id] || x.cl.name; delete S.names[x.id]; S.excl[x.id] = n || true; await saveNames(); cluster(); refreshViews(); };
+    g.appendChild(f);
+  }
+  if (los){ const dl = document.createElement('datalist'); dl.id = 'dlNames'; dl.innerHTML = names.map(n => `<option value="${esc(n)}">`).join(''); card.appendChild(dl); }
+  box.appendChild(card);
+}
+$('#faceT').oninput = () => { $('#faceTo').textContent = (+$('#faceT').value).toFixed(2); };
+$('#btnRecluster').onclick = () => { cluster(); refreshViews(); };
+
+/* ---------- voorstel ---------- */
+const PROMPTS = {
+  pos: ['a beautiful, sharp, well composed photograph', 'a high quality photo with nice light', 'happy people smiling at the camera', 'a memorable moment'],
+  neg: ['a blurry, out of focus photo', 'a dark, underexposed photo', 'a bad, boring snapshot', 'an accidental photo of the floor or a pocket'],
+  junk: ['a screenshot of a phone screen', 'a photo of a document, receipt or text', 'a photo of a whiteboard or a sign with text', 'a QR code or barcode'],
+  ok: ['a family photo', 'a photo of a landscape', 'a photo of people', 'a photo of food'],
+};
+async function promptVecs(){
+  if (S.promptE) return S.promptE;
+  const all = [...PROMPTS.pos, ...PROMPTS.neg, ...PROMPTS.junk, ...PROMPTS.ok];
+  const v = await embedText(all);
+  let i = 0; const take = n => v.slice(i, i += n);
+  S.promptE = { pos: take(PROMPTS.pos.length), neg: take(PROMPTS.neg.length), junk: take(PROMPTS.junk.length), ok: take(PROMPTS.ok.length) };
+  return S.promptE;
+}
+const meanSim = (x, L) => L.reduce((s, v) => s + dot(x, v), 0) / L.length;
+const maxSim = (x, L) => Math.max(...L.map(v => dot(x, v)));
+function ranks(arr){ const idx = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]); const r = new Array(arr.length); idx.forEach(([, i], k) => r[i] = arr.length > 1 ? k / (arr.length - 1) : 0.5); return r; }
+
+function scoreAll(){
+  const P = S.promptE; if (!P) return null;
+  const ps = S.photos.filter(p => S.feats.has(p.key));
+  const F = ps.map(p => S.feats.get(p.key));
+  const aes = F.map(f => meanSim(f.clip, P.pos) - meanSim(f.clip, P.neg));
+  const aesR = ranks(aes);
+  const out = new Map();
+  ps.forEach((p, i) => {
+    const f = F[i];
+    const junk = maxSim(f.clip, P.junk) - maxSim(f.clip, P.ok);
+    const fs = f.faces.filter(x => x.px >= 28);
+    const closed = fs.filter(x => x.ear < 0.2).length;
+    const happy = fs.length ? fs.reduce((s, x) => s + x.happy, 0) / fs.length : 0;
+    const expo = (f.bright < 45 ? (45 - f.bright) / 45 : 0) + (f.bright > 215 ? (f.bright - 215) / 40 : 0) + Math.max(0, f.clipHi - 0.08) * 2 + Math.max(0, f.clipLo - 0.15) * 2;
+    out.set(p.key, { aes: aes[i], aesR: aesR[i], junk, nf: fs.length, closed, happy, expo: Math.min(1, expo) });
+  });
+  return out;
+}
+function suggest(){
+  const R = S.rank; if (!R) return null;
+  const pct = +$('#sPct').value / 100, dupT = +$('#sDup').value, lam = +$('#sDiv').value, perB = +$('#sPer').value;
+  const res = new Map(), evOut = [];
+  for (const ev of S.events){
+    const ps = ev.photos.filter(p => S.feats.has(p.key)), n = ps.length;
+    const sr = ranks(ps.map(p => Math.log1p(S.feats.get(p.key).sharp)));
+    const info = ps.map((p, i) => {
+      const r = R.get(p.key), f = S.feats.get(p.key), why = [];
+      let s = 0.35 * sr[i] + 0.30 * r.aesR + 0.10 * Math.min(r.nf, 4) / 4 + 0.10 * r.happy;
+      if (r.nf) s -= 0.35 * r.closed / r.nf;
+      s -= 0.25 * r.expo;
+      if (r.junk > 0.01) s -= 0.6;
+      if (sr[i] > 0.7) why.push(['g', 'scherp']); else if (sr[i] < 0.2) why.push(['b', 'onscherp']);
+      if (r.aesR > 0.75) why.push(['g', 'mooi']);
+      if (r.nf) why.push(['n', r.nf + (r.nf === 1 ? ' gezicht' : ' gezichten')]);
+      if (r.happy > 0.6) why.push(['g', 'lacht']);
+      if (r.closed) why.push(['w', 'ogen dicht']);
+      if (r.expo > 0.3) why.push(['w', 'belichting']);
+      if (r.junk > 0.01) why.push(['b', 'scherm/document']);
+      return { p, f, s, why, sharpR: sr[i], persons: personsOf(p.key).map(c => c.label) };
+    });
+    // bijna-dubbelen: zelfde beeld (CLIP) binnen 15 minuten
+    const par = info.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
+    const byT = info.map((x, i) => i).sort((a, b) => info[a].p.date - info[b].p.date);
+    for (let a = 0; a < byT.length; a++) for (let b = a + 1; b < byT.length; b++){
+      const A = info[byT[a]], B = info[byT[b]];
+      if (B.p.date - A.p.date > 15 * 60e3) break;
+      if (dot(A.f.clip, B.f.clip) >= dupT) par[find(byT[b])] = find(byT[a]);
+    }
+    const groups = new Map(); info.forEach((x, i) => { const g = find(i); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(x); });
+    const cand = [];
+    for (const g of groups.values()){
+      g.sort((a, b) => b.s - a.s);
+      g.forEach((x, k) => { x.dupN = g.length; if (k){ x.dupOf = g[0]; x.why.push(['n', 'bijna-dubbel']); } else cand.push(x); });
+    }
+    // kiezen: hoogste score, met straf voor lijken op wat al gekozen is en bonus voor wie nog niet in beeld was
+    const k = Math.min(cand.length, Math.max(1, Math.round(n * pct)));
+    const chosen = [], seen = new Set();
+    const pool = cand.filter(x => !(x.f && R.get(x.p.key).junk > 0.01));
+    while (chosen.length < k && pool.length){
+      let bi = -1, bv = -1e9;
+      pool.forEach((x, i) => {
+        const sim = chosen.length ? Math.max(...chosen.map(c => dot(c.f.clip, x.f.clip))) : 0;
+        const newP = x.persons.filter(n => !seen.has(n)).length;
+        const v = x.s - lam * Math.max(0, sim - 0.75) * 2 + perB * newP;
+        if (v > bv){ bv = v; bi = i; }
+      });
+      const x = pool.splice(bi, 1)[0]; x.star = true; chosen.push(x); x.persons.forEach(n => seen.add(n));
+    }
+    info.forEach(x => res.set(x.p.key, x));
+    evOut.push({ ev, info, chosen, groups: groups.size });
+  }
+  return { res, evs: evOut };
+}
+function renderVoor(){
+  for (const [s, o, f] of [['#sPct', '#oPct', v => v + '%'], ['#sDup', '#oDup', v => (+v).toFixed(3)], ['#sDiv', '#oDiv', v => (+v).toFixed(2)], ['#sPer', '#oPer', v => (+v).toFixed(2)]]) $(o).textContent = f($(s).value);
+  const box = $('#voorList'); box.innerHTML = '';
+  if (!S.rank){ box.innerHTML = '<div class="empty">Verwerk eerst foto’s.</div>'; return; }
+  const V = S.voor = suggest();
+  const all = $('#showAll').checked;
+  const tot = V.evs.reduce((n, e) => n + e.chosen.length, 0), np = V.evs.reduce((n, e) => n + e.info.length, 0);
+  const dups = V.evs.reduce((n, e) => n + e.info.length - e.groups, 0);
+  $('#voorInfo').textContent = `${V.evs.length} gebeurtenissen · ${np} foto's · ${dups} bijna-dubbelen · voorstel: ${tot} foto's ★`;
+  for (const e of V.evs){
+    const card = document.createElement('div'); card.className = 'card';
+    const cnt = {}; e.chosen.forEach(x => x.persons.forEach(n => cnt[n] = (cnt[n] || 0) + 1));
+    const inEv = {}; e.info.forEach(x => x.persons.forEach(n => inEv[n] = (inEv[n] || 0) + 1));
+    const missing = Object.keys(inEv).filter(n => !cnt[n]);
+    card.innerHTML = `<div class="row" style="margin-bottom:8px"><h3 style="margin:0">${esc(e.ev.name)}</h3><span class="muted">${fmtD(e.ev.start)} · ${e.info.length} foto's → ★ ${e.chosen.length}</span><span class="grow"></span>
+      <span class="hint">${Object.entries(cnt).map(([n, c]) => `${esc(n)} ${c}`).join(' · ')}${missing.length ? ` · <span style="color:var(--warn)">niet in voorstel: ${missing.map(esc).join(', ')}</span>` : ''}</span></div><div class="grid"></div>`;
+    const g = card.querySelector('.grid');
+    const list = all ? [...e.info].sort((a, b) => (!!b.star - !!a.star) || a.p.date - b.p.date) : e.chosen.sort((a, b) => a.p.date - b.p.date);
+    for (const x of list) g.appendChild(tile(x.p, { star: x.star, off: !x.star, tl: x.s.toFixed(2), lab: x.why.map(w => w[1]) }));
+    box.appendChild(card);
+  }
+}
+for (const id of ['#sPct', '#sDup', '#sDiv', '#sPer', '#showAll']) $(id).addEventListener('input', () => { clearTimeout(renderVoor.t); renderVoor.t = setTimeout(renderVoor, 120); });
+
+$('#btnExport').onclick = () => {
+  const V = S.voor || suggest(); if (!V) return;
+  const data = {
+    app: 'fotoselectie-ai-poc', v: VERSION, gemaakt: new Date().toISOString(), map: S.rootName,
+    instellingen: { pct: +$('#sPct').value, dubbel: +$('#sDup').value, variatie: +$('#sDiv').value, personen: +$('#sPer').value },
+    gebeurtenissen: V.evs.map(e => ({ naam: e.ev.name, start: new Date(e.ev.start).toISOString(), fotos: e.info.length, voorstel: e.chosen.map(x => x.p.path) })),
+    personen: S.clusters.filter(c => c.items.length > 1).map(c => ({ naam: c.label, benoemd: !!c.name, fotos: [...c.photos].map(k => S.byKey.get(k).path) })),
+    fotos: [...V.res.values()].map(x => ({ pad: x.p.path, score: +x.s.toFixed(3), ster: !!x.star, redenen: x.why.map(w => w[1]), personen: x.persons, dubbelVan: x.dupOf ? x.dupOf.p.path : undefined })),
+  };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+  a.download = `fotoselectie-ai_${S.rootName}_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+};
+
+/* ---------- groot bekijken ---------- */
+let vUrl = null;
+async function openViewer(p){
+  const f = S.feats.get(p.key); if (!f) return;
+  const v = $('#viewer'); v.classList.add('on');
+  const img = $('#vImg'); img.src = thumbUrl(p.key);
+  $$('#vInner .fbox').forEach(x => x.remove());
+  try { const file = await p.get(); if (vUrl) URL.revokeObjectURL(vUrl); vUrl = URL.createObjectURL(file); img.src = vUrl; } catch {}
+  const inner = $('#vInner');
+  f.faces.forEach((x, i) => {
+    const b = document.createElement('div'); b.className = 'fbox' + (x.ear < 0.2 ? ' closed' : '');
+    Object.assign(b.style, { left: x.b[0] * 100 + '%', top: x.b[1] * 100 + '%', width: x.b[2] * 100 + '%', height: x.b[3] * 100 + '%' });
+    const fc = S.faces.find(y => y.id === p.key + '#' + i);
+    const nm = fc && fc.cl && fc.cl.items.length > 1 ? fc.cl.label : '';
+    b.innerHTML = `<span>${esc(nm)}${x.ear < 0.2 ? ' · ogen dicht?' : ''}${x.happy > 0.6 ? ' · lacht' : ''}</span>`;
+    inner.appendChild(b);
+  });
+  const R = S.rank && S.rank.get(p.key), X = S.voor && S.voor.res.get(p.key);
+  $('#vSide').innerHTML = `<h3>${esc(p.name)}</h3><div class="kv">
+    <div>map</div><div>${esc(p.path.split('/').slice(0, -1).join('/') || '–')}</div>
+    <div>datum</div><div>${new Date(f.date).toLocaleString('nl-NL')}</div>
+    <div>gebeurtenis</div><div>${esc(p.ev ? p.ev.name : '–')}</div>
+    <div>afmeting</div><div>${f.W ? f.W + ' × ' + f.H : '–'}</div>
+    <div>gezichten</div><div>${f.faces.length} (${f.faces.filter(x => x.px >= MINPX).length} herkenbaar)</div>
+    <div>scherpte</div><div>${f.sharp.toFixed(0)}${X ? ` (rang in gebeurtenis ${Math.round(X.sharpR * 100)}%)` : ''}</div>
+    <div>helderheid</div><div>${f.bright.toFixed(0)} / 255</div>
+    ${R ? `<div>esthetiek</div><div>${Math.round(R.aesR * 100)}% (t.o.v. alle foto's)</div><div>scherm/doc</div><div>${R.junk > 0.01 ? 'ja' : 'nee'} (${R.junk.toFixed(3)})</div>` : ''}
+    ${X ? `<div>score</div><div><b>${X.s.toFixed(2)}</b> ${X.star ? '★ in voorstel' : ''}</div><div>redenen</div><div>${X.why.map(w => `<span class="pill ${w[0]}">${w[1]}</span>`).join('')}</div>${X.dupOf ? `<div>dubbel van</div><div>${esc(X.dupOf.p.name)}</div>` : ''}` : ''}
+  </div><p><button id="vLike">Lijkt op deze</button></p>`;
+  $('#vLike').onclick = () => { closeViewer(); tab('zoek'); $('#q').value = ''; doSearch(f.clip, `Lijkt op ${p.name}`); };
+}
+function closeViewer(){ $('#viewer').classList.remove('on'); }
+$('#vClose').onclick = closeViewer;
+$('#viewer').onclick = e => { if (e.target.id === 'viewer' || e.target.id === 'vImgWrap') closeViewer(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+
+/* ---------- meting ---------- */
+function renderMeet(){
+  const P = S.perf, n = Math.max(1, P.n), ms = v => (v / n).toFixed(0) + ' ms';
+  const rows = [
+    ['Beeldmodel draait op', P.backend.clip || '–'], ['Tekstmodel draait op', P.backend.text || '–'], ['Gezichten draaien op', P.backend.face || '–'],
+    ...Object.entries(P.load).map(([k, v]) => ['Laden: ' + k, (v / 1000).toFixed(1) + ' s']),
+    ['Foto’s verwerkt (deze sessie)', P.n],
+    ['Per foto: inlezen + verkleinen', P.n ? ms(P.decode) : '–'], ['Per foto: CLIP-beeldvector', P.n ? ms(P.clip) : '–'],
+    ['Per foto: gezichten', P.n ? ms(P.face) : '–'], ['Per foto: scherpte/belichting', P.n ? ms(P.other) : '–'],
+    ['Per foto: totaal', P.n ? ms(P.total) : '–'],
+    ['Schatting 3000 foto’s', P.n ? Math.round(P.total / n * 3000 / 60000) + ' min' : '–'],
+    ['Zoekvraag omzetten', P.query ? P.query.toFixed(0) + ' ms' : '–'],
+    ['Browser', navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/g)?.pop() || navigator.userAgent],
+    ['Processorkernen', navigator.hardwareConcurrency || '?'], ['WebGPU', navigator.gpu ? 'aanwezig' : 'niet aanwezig'],
+  ];
+  $('#meetTab').innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td class="n">${v}</td></tr>`).join('');
+}
+$('#btnSelf').onclick = async () => {
+  const out = $('#selfOut'); out.textContent = 'Bezig…';
+  try {
+    const t = ['een hond in het gras', 'a dog in the grass', 'een verjaardagstaart met kaarsjes', 'a birthday cake with candles', 'een auto op de snelweg'];
+    const v = await embedText(t);
+    const s = (a, b) => dot(v[a], v[b]).toFixed(3);
+    const ok = dot(v[0], v[1]) > dot(v[0], v[4]) + 0.15 && dot(v[2], v[3]) > dot(v[2], v[4]) + 0.15;
+    out.innerHTML = `<table><tr><td>hond NL ↔ hond EN</td><td class="n">${s(0, 1)}</td></tr><tr><td>taart NL ↔ taart EN</td><td class="n">${s(2, 3)}</td></tr><tr><td>hond NL ↔ auto NL</td><td class="n">${s(0, 4)}</td></tr><tr><td>vectorlengte</td><td class="n">${v[0].length}</td></tr></table>
+      <p style="color:${ok ? 'var(--ok)' : 'var(--bad)'}">${ok ? '✓ Tekstmodel werkt: zelfde betekenis ligt dicht bij elkaar.' : '✕ Onverwachte uitkomst – zie logboek.'}</p>`;
+    renderMeet();
+  } catch (e){ out.textContent = 'Mislukt: ' + e.message; log(e.stack || e.message); }
+};
+
+/* ---------- alles bijwerken ---------- */
+function tab(id){ $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === id)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + id)); }
+$$('nav button').forEach(b => b.onclick = () => tab(b.dataset.p));
+
+function refreshViews(){ fillFilters(); renderPersons(); if (lastQ) renderSearch(lastQ); else renderSearch(null); renderVoor(); }
+async function refreshAll(light){
+  buildEvents(); cluster();
+  $('#zoekUi').style.display = S.feats.size ? '' : 'none';
+  if (!light){
+    try { await loadModels(); await promptVecs(); S.rank = scoreAll(); }
+    catch (e){ log('Voorstel niet beschikbaar:', e.message); }
+  } else if (S.promptE) S.rank = scoreAll();
+  refreshViews();
+  if (!S.running) status(`${S.feats.size} van ${S.photos.length} foto's verwerkt.`, S.feats.size / Math.max(1, S.photos.length));
+}
+renderMeet(); renderVoor();
+window.__poc = { S, embedText, refreshAll, suggest, cluster };
+</script>
+</body>
+</html>
